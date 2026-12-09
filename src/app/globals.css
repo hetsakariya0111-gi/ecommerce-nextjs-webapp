@@ -1,0 +1,11 @@
+@import "tailwindcss";
+
+body {
+  background-color: #fafafa;
+  color: #171717;
+}
+
+::selection {
+  background-color: #111827;
+  color: #ffffff;
+}
