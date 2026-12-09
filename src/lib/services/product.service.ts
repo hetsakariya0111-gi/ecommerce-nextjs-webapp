@@ -164,18 +164,40 @@ interface SeedProduct {
 
 let seedOnce: Promise<void> | null = null;
 
+const LEGACY_PLACEHOLDER_IMAGE_RE = /^https:\/\/(?:picsum\.photos|coresg-normal\.trae\.ai)\//;
+
 // A fresh database should still show a catalogue, so the bundled dataset is
-// loaded the first time the collection is found empty. The promise is cached
-// per process, and cleared on failure so a later request can try again.
+// loaded the first time the collection is found empty. Also migrates legacy
+// placeholder URLs on seeded products to their bundled local assets once per
+// process so existing databases pick up name-matched product images.
 function ensureSeeded(): Promise<void> {
   if (!seedOnce) {
     seedOnce = (async () => {
       await connectToDatabase();
+      const items = productSeed as unknown as SeedProduct[];
       const existing = await Product.estimatedDocumentCount();
       if (existing > 0) {
+        const ops = items
+          .filter((item) => item.image)
+          .map((item) => ({
+            updateOne: {
+              filter: {
+                slug: item.slug,
+                $or: [{ image: "" }, { image: { $regex: LEGACY_PLACEHOLDER_IMAGE_RE } }],
+              },
+              update: {
+                $set: {
+                  image: item.image!,
+                  images: [item.image!],
+                },
+              },
+            },
+          }));
+        if (ops.length > 0) {
+          await Product.bulkWrite(ops, { ordered: false });
+        }
         return;
       }
-      const items = productSeed as unknown as SeedProduct[];
       await Product.insertMany(
         items.map((item) => ({
           name: item.name,
@@ -231,6 +253,7 @@ export async function getProducts(filters: ProductFilters = {}): Promise<Paginat
 
 export interface AdminProductQuery {
   search?: string;
+  category?: string;
   page?: number;
   pageSize?: number;
 }
@@ -238,6 +261,7 @@ export interface AdminProductQuery {
 // Admin listing keeps switched-off products visible so staff can bring them back.
 export async function getAdminProducts({
   search,
+  category,
   page = 1,
   pageSize = 20,
 }: AdminProductQuery = {}): Promise<PaginatedProducts> {
@@ -245,6 +269,9 @@ export async function getAdminProducts({
   await connectToDatabase();
 
   const query: Record<string, unknown> = {};
+  if (category?.trim()) {
+    query.category = new RegExp(`^${escapeRegExp(category.trim())}$`, "i");
+  }
   if (search?.trim()) {
     const pattern = new RegExp(escapeRegExp(search.trim()), "i");
     query.$or = [{ name: pattern }, { brand: pattern }, { category: pattern }];

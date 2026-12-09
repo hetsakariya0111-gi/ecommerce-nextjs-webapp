@@ -34,18 +34,24 @@ function buildHref(params: { status?: string; q?: string; page?: number }): stri
 export default async function AdminOrdersPage({ searchParams }: AdminOrdersProps) {
   const params = await searchParams;
   const search = params.q?.trim() ?? "";
-  const status = ORDER_STATUSES.includes(params.status as OrderStatus)
-    ? (params.status as OrderStatus)
-    : ORDER_STATUSES[0];
+  const rawStatus = params.status;
+  const isAll = rawStatus === "all";
+  const status: OrderStatus | undefined = isAll
+    ? undefined
+    : ORDER_STATUSES.includes(rawStatus as OrderStatus)
+      ? (rawStatus as OrderStatus)
+      : ORDER_STATUSES[0];
   const requestedPage = Number.parseInt(params.page ?? "1", 10);
   const page = Number.isFinite(requestedPage) && requestedPage > 0 ? requestedPage : 1;
 
   const { orders, totalPages, total } = await getOrders({ status, search, page, pageSize: 10 });
 
-  const tabs: Array<{ value: OrderStatus | ""; label: string }> = [
-    { value: "", label: "All" },
+  const tabs: Array<{ value: OrderStatus | "all"; label: string }> = [
+    { value: "all", label: "All" },
     ...ORDER_STATUSES.map((value) => ({ value, label: STATUS_LABELS[value] })),
   ];
+
+  const activeTab = isAll ? "all" : (status ?? ORDER_STATUSES[0]);
 
   return (
     <div className="space-y-6">
@@ -57,11 +63,11 @@ export default async function AdminOrdersPage({ searchParams }: AdminOrdersProps
       <div className="flex flex-wrap gap-2">
         {tabs.map((tab) => (
           <Link
-            key={tab.value || "all"}
-            href={buildHref({ status: tab.value || undefined, q: search || undefined })}
+            key={tab.value}
+            href={buildHref({ status: tab.value, q: search || undefined })}
             className={cn(
               "rounded-full border px-3 py-1.5 text-sm transition-colors",
-              status === tab.value
+              activeTab === tab.value
                 ? "border-neutral-900 bg-neutral-900 text-white"
                 : "border-neutral-300 text-neutral-700 hover:bg-neutral-100"
             )}
@@ -72,7 +78,7 @@ export default async function AdminOrdersPage({ searchParams }: AdminOrdersProps
       </div>
 
       <form className="flex gap-2" action="/admin/orders">
-        <input type="hidden" name="status" value={status} />
+        <input type="hidden" name="status" value={activeTab} />
         <input
           name="q"
           defaultValue={search}

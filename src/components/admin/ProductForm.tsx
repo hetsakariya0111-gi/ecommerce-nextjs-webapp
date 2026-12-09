@@ -76,8 +76,17 @@ export default function ProductForm({ product }: ProductFormProps) {
         <label htmlFor="name" className="text-sm font-medium text-neutral-900">
           Name
         </label>
-        <input id="name" {...register("name")} className={fieldClass} />
-        {errors.name ? <p className="text-sm text-red-600">{errors.name.message}</p> : null}
+        <input
+          id="name"
+          aria-describedby={errors.name ? "product-name-error" : undefined}
+          {...register("name")}
+          className={fieldClass}
+        />
+        {errors.name ? (
+          <p id="product-name-error" role="alert" className="text-sm text-red-600">
+            {errors.name.message}
+          </p>
+        ) : null}
       </div>
 
       <div className="space-y-1 sm:col-span-2">
@@ -95,10 +104,15 @@ export default function ProductForm({ product }: ProductFormProps) {
           id="price"
           type="number"
           step="0.01"
+          aria-describedby={errors.price ? "product-price-error" : undefined}
           {...register("price", { setValueAs: numberField })}
           className={fieldClass}
         />
-        {errors.price ? <p className="text-sm text-red-600">{errors.price.message}</p> : null}
+        {errors.price ? (
+          <p id="product-price-error" role="alert" className="text-sm text-red-600">
+            {errors.price.message}
+          </p>
+        ) : null}
       </div>
 
       <div className="space-y-1">
@@ -108,10 +122,15 @@ export default function ProductForm({ product }: ProductFormProps) {
         <input
           id="stock"
           type="number"
+          aria-describedby={errors.stock ? "product-stock-error" : undefined}
           {...register("stock", { setValueAs: numberField })}
           className={fieldClass}
         />
-        {errors.stock ? <p className="text-sm text-red-600">{errors.stock.message}</p> : null}
+        {errors.stock ? (
+          <p id="product-stock-error" role="alert" className="text-sm text-red-600">
+            {errors.stock.message}
+          </p>
+        ) : null}
       </div>
 
       <div className="space-y-1">
@@ -160,7 +179,9 @@ export default function ProductForm({ product }: ProductFormProps) {
       </label>
 
       {message ? (
-        <p className="text-sm text-neutral-600 sm:col-span-2">{message}</p>
+        <p role="alert" className="text-sm text-neutral-600 sm:col-span-2">
+          {message}
+        </p>
       ) : null}
 
       <div className="flex items-center gap-3 sm:col-span-2">

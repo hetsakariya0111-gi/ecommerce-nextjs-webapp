@@ -1,5 +1,5 @@
 import { auth } from "@/auth";
-import { getOrderById, getOrderForUser, updateOrderStatus } from "@/lib/services/order.service";
+import { getOrderById, updateOrderStatus } from "@/lib/services/order.service";
 import { updateOrderStatusSchema } from "@/lib/validations/order.schema";
 
 type RouteContext = { params: Promise<{ id: string }> };
@@ -13,10 +13,7 @@ export async function GET(_request: Request, context: RouteContext) {
   const { id } = await context.params;
 
   try {
-    const order =
-      session.user.role === "ADMIN"
-        ? await getOrderById(id)
-        : await getOrderForUser(id, session.user.id);
+    const order = await getOrderById(id);
 
     if (!order) {
       return Response.json({ error: "Order not found" }, { status: 404 });
@@ -47,7 +44,11 @@ export async function PATCH(request: Request, context: RouteContext) {
     return Response.json({ error: "Malformed JSON body" }, { status: 400 });
   }
 
-  const parsed = updateOrderStatusSchema.safeParse({ orderId: id, ...(body as object) });
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return Response.json({ error: "Expected a JSON object body" }, { status: 400 });
+  }
+
+  const parsed = updateOrderStatusSchema.safeParse({ orderId: id, ...(body as Record<string, unknown>) });
   if (!parsed.success) {
     return Response.json(
       { error: "Validation failed", issues: parsed.error.flatten().fieldErrors },

@@ -5,12 +5,31 @@ A production-ready e-commerce storefront built with the **Next.js App Router**, 
 
 ## Features
 
-- Product catalogue with server-side rendering, ISR and static product pages
-- Instant client-side search, category filter, sort and pagination
-- Persistent shopping cart and wishlist
-- Email/password (Credentials) and Google sign in via Auth.js v5
-- Role-based access: regular users see their own orders, admins manage the catalogue
-- REST route handlers for products and orders, validated with Zod
+### Storefront (User Side)
+
+- Home page with hero, featured products, categories and new arrivals (ISR)
+- Product catalogue with server-side pagination, search, sort and category/subcategory/brand/price filters
+- Product detail pages (`generateStaticParams` + ISR) with variants, stock status, Suspense-loaded reviews and related products
+- Persistent shopping cart (Zustand + `localStorage` for guests) with automatic DB cart merge on login (`CartSync`)
+- Wishlist toggle on product cards and product detail pages, plus `/wishlist` page
+- Cash-on-Delivery checkout (React Hook Form + Zod) with server-side stock checks and order totals
+- Order history, status timeline, self-service cancellation (`PENDING`/`CONFIRMED`), 7-day return requests (`DELIVERED`), and verified-buyer reviews (create, edit, delete)
+
+### Admin Panel (`/admin`, `ADMIN` role only)
+
+- Admin dashboard with order-status statistics and ledger-based revenue cards (Today, Yesterday, This week, Last week, All time), recent orders and low-stock alerts
+- Order management with status tabs (defaulting to Pending), search, pagination and transition-validated status updates
+- Product CRUD (create, edit, soft-delete when referenced by existing orders) with search, category filter and storefront revalidation
+
+## Tech stack
+
+- **Framework:** Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS v4
+- **Database:** MongoDB with Mongoose
+- **Authentication:** Auth.js v5 (`next-auth`) — Credentials (bcrypt) + Google OAuth
+- **State & Forms:** Zustand (`persist`), React Hook Form, Zod
+- **Backend:** Server Actions + App Router Route Handlers with shared service layer
+
+**Live demo:** [https://ecommerce-nextjs-webapp.vercel.app/](https://ecommerce-nextjs-webapp.vercel.app/)
 
 ## Getting started
 
@@ -81,15 +100,31 @@ PENDING ──► CONFIRMED ──► SHIPPED ──► DELIVERED ──► RETU
    └──► CANCELLED (user or admin)
 ```
 
+| From | To | Who |
+| --- | --- | --- |
+| `PENDING` | `CONFIRMED` | Admin |
+| `PENDING` | `REJECTED` | Admin |
+| `PENDING` | `CANCELLED` | User or Admin |
+| `CONFIRMED` | `SHIPPED` | Admin |
+| `CONFIRMED` | `REJECTED` | Admin |
+| `CONFIRMED` | `CANCELLED` | User or Admin |
+| `SHIPPED` | `DELIVERED` | Admin |
+| `DELIVERED` | `RETURN_REQUESTED` | User (within 7 days of delivery) |
+| `RETURN_REQUESTED` | `RETURNED` | Admin |
+| `RETURN_REQUESTED` | `RETURN_REJECTED` | Admin |
+
 - Users may cancel a `PENDING`/`CONFIRMED` order and request a return after delivery (within the
   7-day window); every other move is admin-only.
 - Cancelling, rejecting and returning put the stock back on the shelf.
 - `CANCELLED`, `REJECTED`, `RETURNED` and `RETURN_REJECTED` are terminal.
 - A reason is required for any cancellation, rejection or return.
 
-**Revenue rules.** An order only counts toward revenue once it is `DELIVERED`; a `RETURNED` order
-reverses it again. The admin dashboard's today / yesterday / this-week / last-week / all-time figures
-are all derived from that rule.
+**Revenue rules.** Revenue is recorded as an immutable ledger in `RevenueEntry`: when an order
+becomes `DELIVERED` a `SALE` entry (`+total`) is written, and when it becomes `RETURNED` a
+`REFUND` entry (`-total`) is written. `PENDING`, `CONFIRMED`, `SHIPPED`, `CANCELLED` and
+`REJECTED` orders never count toward revenue. The admin dashboard's Today, Yesterday, This week
+(Monday–now), Last week (previous Monday–Sunday) and All-time cards aggregate `RevenueEntry` on
+the server.
 
 ## Scripts
 
@@ -106,18 +141,18 @@ are all derived from that rule.
 
 ```
 src/
-  app/            Routes (route groups: (store), (support), (auth)) and API handlers
-  components/      UI components, including small client-only interactive pieces
-  hooks/           Reusable client hooks (e.g. useHydrated)
+  app/            Routes (route groups: (store), (support), (auth), (account)) and admin / API handlers
+  actions/        Server Actions (cart, order, product, profile, review)
+  components/     UI components, including small client-only interactive pieces (CartSync, forms, badges)
+  hooks/          Reusable client hooks (e.g. useHydrated)
   lib/
-    auth/          Session helpers and guards
-    services/      Data access for products, orders and users
-    stores/        Zustand stores (cart, wishlist)
-    validations/   Zod schemas
-    mongodb.ts     Cached Mongoose connection
-  models/          Mongoose models (Product, User, Order)
-  types/           Shared TypeScript types
-  data/            Seed catalogue
+    services/     Data access for products, cart, orders, reviews, stats and users
+    stores/       Zustand stores (cart, wishlist)
+    validations/  Zod schemas
+    mongodb.ts    Cached Mongoose connection
+  models/         Mongoose models (User, Product, Cart, Order, Review, RevenueEntry)
+  types/          Shared TypeScript types
+  data/           Seed catalogue
 ```
 
 ## State management architecture
@@ -134,7 +169,15 @@ wishlist behaves the same way. That state has to be readable and writable from u
 that do not sit in a parent/child relationship, which is exactly the problem a shared store solves.
 
 Zustand makes this cheap: a small store with a few actions, no boilerplate, and a `persist`
-middleware that keeps the cart and wishlist in `localStorage` so they survive reloads.
+middleware that keeps the guest cart and wishlist in `localStorage` so they survive reloads.
+
+**How cart sync works across login and logout.** For guests, the cart lives only in `localStorage`.
+The `CartSync` component bridges that local store with MongoDB once a visitor signs in: on login,
+any guest items in `localStorage` are sent to `mergeCartAction` (combining quantities for matching
+product + variant pairs up to available stock) and the merged database cart becomes the local state.
+While signed in, every cart change is mirrored back to the database (`replaceCartAction`), so the
+database remains the source of truth at checkout. On logout, the local Zustand cart is cleared while
+the account's saved cart stays intact in MongoDB for the next session.
 
 ### 2. Why modal/dropdown visibility stays in local `useState`
 

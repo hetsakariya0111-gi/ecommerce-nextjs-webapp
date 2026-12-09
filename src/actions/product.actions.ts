@@ -26,8 +26,11 @@ export async function createProductAction(input: unknown): Promise<ActionResult>
     return actionFail("Could not save the product.");
   }
 
+  revalidatePath("/");
   revalidatePath("/admin/products");
   revalidatePath("/products");
+  revalidatePath("/categories");
+  revalidatePath("/categories/[...slug]", "page");
   return actionOk(`Added "${parsed.data.name}".`);
 }
 
@@ -48,9 +51,12 @@ export async function updateProductAction(id: string, input: unknown): Promise<A
     if (!product) {
       return actionFail("That product no longer exists.");
     }
+    revalidatePath("/");
     revalidatePath("/admin/products");
     revalidatePath("/products");
     revalidatePath(`/products/${product.slug || id}`);
+    revalidatePath("/categories");
+    revalidatePath("/categories/[...slug]", "page");
   } catch (error) {
     console.error("[product.actions] update failed:", error);
     return actionFail("Could not update the product.");

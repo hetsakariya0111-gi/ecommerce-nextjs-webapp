@@ -15,12 +15,14 @@ function toInput(items: CartItem[]) {
   }));
 }
 
+const SYNCED_USER_KEY = "shopkart-cart-synced-user";
+
 // Bridges the local (guest) cart and the saved (account) cart. Signs in -> the
 // guest lines are merged into the DB cart and the local view adopts the result;
 // signs out -> the local cart is dropped. While signed in, edits are mirrored
 // back so the DB stays the source of truth at checkout.
 export default function CartSync() {
-  const { status } = useSession();
+  const { data: session, status } = useSession();
   const setItems = useCartStore((state) => state.setItems);
   const clearCart = useCartStore((state) => state.clearCart);
   const items = useCartStore((state) => state.items);
@@ -38,11 +40,12 @@ export default function CartSync() {
     const firstRun = previousStatus.current === null;
     previousStatus.current = status;
 
-    if (firstRun) {
-      return;
-    }
+    const userId = session?.user?.id ?? "";
+    const syncedUser =
+      typeof window !== "undefined" ? window.sessionStorage.getItem(SYNCED_USER_KEY) : null;
+    const needsOAuthMountSync = firstRun && isAuthenticated && Boolean(userId) && syncedUser !== userId;
 
-    if (isAuthenticated && !wasAuthenticated) {
+    if ((isAuthenticated && !wasAuthenticated && !firstRun) || needsOAuthMountSync) {
       merging.current = true;
       const guestItems = toInput(useCartStore.getState().items);
       const request = guestItems.length
@@ -52,6 +55,9 @@ export default function CartSync() {
         .then((result) => {
           if (result.success) {
             setItems(result.items);
+            if (typeof window !== "undefined" && userId) {
+              window.sessionStorage.setItem(SYNCED_USER_KEY, userId);
+            }
           }
         })
         .finally(() => {
@@ -61,9 +67,12 @@ export default function CartSync() {
     }
 
     if (!isAuthenticated && wasAuthenticated) {
+      if (typeof window !== "undefined") {
+        window.sessionStorage.removeItem(SYNCED_USER_KEY);
+      }
       clearCart();
     }
-  }, [status, setItems, clearCart]);
+  }, [status, session?.user?.id, setItems, clearCart]);
 
   useEffect(() => {
     if (status !== "authenticated" || merging.current) {

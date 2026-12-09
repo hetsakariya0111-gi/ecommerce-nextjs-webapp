@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import ProductRowActions from "@/components/admin/ProductRowActions";
-import { getAdminProducts } from "@/lib/services/product.service";
+import { getAdminProducts, getProductFacets } from "@/lib/services/product.service";
 import { cn, formatPrice } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -10,13 +10,16 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Admin products" };
 
 type AdminProductsProps = {
-  searchParams: Promise<{ q?: string; page?: string }>;
+  searchParams: Promise<{ q?: string; category?: string; page?: string }>;
 };
 
-function buildHref(params: { q?: string; page?: number }): string {
+function buildHref(params: { q?: string; category?: string; page?: number }): string {
   const search = new URLSearchParams();
   if (params.q) {
     search.set("q", params.q);
+  }
+  if (params.category) {
+    search.set("category", params.category);
   }
   if (params.page && params.page > 1) {
     search.set("page", String(params.page));
@@ -28,10 +31,14 @@ function buildHref(params: { q?: string; page?: number }): string {
 export default async function AdminProductsPage({ searchParams }: AdminProductsProps) {
   const params = await searchParams;
   const search = params.q?.trim() ?? "";
+  const category = params.category?.trim() ?? "";
   const requestedPage = Number.parseInt(params.page ?? "1", 10);
   const page = Number.isFinite(requestedPage) && requestedPage > 0 ? requestedPage : 1;
 
-  const { products, total, totalPages } = await getAdminProducts({ search, page, pageSize: 20 });
+  const [{ products, total, totalPages }, facets] = await Promise.all([
+    getAdminProducts({ search, category, page, pageSize: 20 }),
+    getProductFacets(),
+  ]);
 
   return (
     <div className="space-y-6">
@@ -45,18 +52,31 @@ export default async function AdminProductsPage({ searchParams }: AdminProductsP
         </Link>
       </div>
 
-      <form className="flex gap-2" action="/admin/products">
+      <form className="flex flex-wrap gap-2" action="/admin/products">
         <input
           name="q"
           defaultValue={search}
           placeholder="Search by name, brand or category"
           className="w-full max-w-sm rounded-md border border-neutral-300 px-3 py-2 text-sm outline-none focus:border-neutral-900"
         />
+        <select
+          name="category"
+          defaultValue={category}
+          aria-label="Filter by category"
+          className="rounded-md border border-neutral-300 bg-white px-3 py-2 text-sm outline-none focus:border-neutral-900"
+        >
+          <option value="">All categories</option>
+          {facets.categories.map((entry) => (
+            <option key={entry.name} value={entry.name}>
+              {entry.name}
+            </option>
+          ))}
+        </select>
         <button
           type="submit"
           className="rounded-md border border-neutral-300 px-4 py-2 text-sm font-medium text-neutral-800 transition-colors hover:bg-neutral-100"
         >
-          Search
+          Filter
         </button>
       </form>
 
@@ -144,7 +164,7 @@ export default async function AdminProductsPage({ searchParams }: AdminProductsP
         <nav className="flex items-center justify-center gap-2" aria-label="Pagination">
           {page > 1 ? (
             <Link
-              href={buildHref({ q: search || undefined, page: page - 1 })}
+              href={buildHref({ q: search || undefined, category: category || undefined, page: page - 1 })}
               className="rounded-md border border-neutral-300 px-3 py-1.5 text-sm text-neutral-700 transition-colors hover:bg-neutral-100"
             >
               Previous
@@ -159,7 +179,7 @@ export default async function AdminProductsPage({ searchParams }: AdminProductsP
           </span>
           {page < totalPages ? (
             <Link
-              href={buildHref({ q: search || undefined, page: page + 1 })}
+              href={buildHref({ q: search || undefined, category: category || undefined, page: page + 1 })}
               className="rounded-md border border-neutral-300 px-3 py-1.5 text-sm text-neutral-700 transition-colors hover:bg-neutral-100"
             >
               Next

@@ -81,9 +81,16 @@ export default function CheckoutForm({ defaultName }: { defaultName: string }) {
           <label htmlFor="fullName" className="text-sm font-medium text-neutral-900">
             Full name
           </label>
-          <input id="fullName" {...register("shippingAddress.fullName")} className={fieldClass} />
+          <input
+            id="fullName"
+            aria-describedby={errors.shippingAddress?.fullName ? "fullName-error" : undefined}
+            {...register("shippingAddress.fullName")}
+            className={fieldClass}
+          />
           {errors.shippingAddress?.fullName ? (
-            <p className="text-sm text-red-600">{errors.shippingAddress.fullName.message}</p>
+            <p id="fullName-error" role="alert" className="text-sm text-red-600">
+              {errors.shippingAddress.fullName.message}
+            </p>
           ) : null}
         </div>
 
@@ -91,9 +98,16 @@ export default function CheckoutForm({ defaultName }: { defaultName: string }) {
           <label htmlFor="addressLine" className="text-sm font-medium text-neutral-900">
             Address
           </label>
-          <input id="addressLine" {...register("shippingAddress.addressLine")} className={fieldClass} />
+          <input
+            id="addressLine"
+            aria-describedby={errors.shippingAddress?.addressLine ? "addressLine-error" : undefined}
+            {...register("shippingAddress.addressLine")}
+            className={fieldClass}
+          />
           {errors.shippingAddress?.addressLine ? (
-            <p className="text-sm text-red-600">{errors.shippingAddress.addressLine.message}</p>
+            <p id="addressLine-error" role="alert" className="text-sm text-red-600">
+              {errors.shippingAddress.addressLine.message}
+            </p>
           ) : null}
         </div>
 
@@ -101,9 +115,16 @@ export default function CheckoutForm({ defaultName }: { defaultName: string }) {
           <label htmlFor="city" className="text-sm font-medium text-neutral-900">
             City
           </label>
-          <input id="city" {...register("shippingAddress.city")} className={fieldClass} />
+          <input
+            id="city"
+            aria-describedby={errors.shippingAddress?.city ? "city-error" : undefined}
+            {...register("shippingAddress.city")}
+            className={fieldClass}
+          />
           {errors.shippingAddress?.city ? (
-            <p className="text-sm text-red-600">{errors.shippingAddress.city.message}</p>
+            <p id="city-error" role="alert" className="text-sm text-red-600">
+              {errors.shippingAddress.city.message}
+            </p>
           ) : null}
         </div>
 
@@ -111,9 +132,16 @@ export default function CheckoutForm({ defaultName }: { defaultName: string }) {
           <label htmlFor="state" className="text-sm font-medium text-neutral-900">
             State
           </label>
-          <input id="state" {...register("shippingAddress.state")} className={fieldClass} />
+          <input
+            id="state"
+            aria-describedby={errors.shippingAddress?.state ? "state-error" : undefined}
+            {...register("shippingAddress.state")}
+            className={fieldClass}
+          />
           {errors.shippingAddress?.state ? (
-            <p className="text-sm text-red-600">{errors.shippingAddress.state.message}</p>
+            <p id="state-error" role="alert" className="text-sm text-red-600">
+              {errors.shippingAddress.state.message}
+            </p>
           ) : null}
         </div>
 
@@ -121,9 +149,16 @@ export default function CheckoutForm({ defaultName }: { defaultName: string }) {
           <label htmlFor="pincode" className="text-sm font-medium text-neutral-900">
             Pincode
           </label>
-          <input id="pincode" {...register("shippingAddress.pincode")} className={fieldClass} />
+          <input
+            id="pincode"
+            aria-describedby={errors.shippingAddress?.pincode ? "pincode-error" : undefined}
+            {...register("shippingAddress.pincode")}
+            className={fieldClass}
+          />
           {errors.shippingAddress?.pincode ? (
-            <p className="text-sm text-red-600">{errors.shippingAddress.pincode.message}</p>
+            <p id="pincode-error" role="alert" className="text-sm text-red-600">
+              {errors.shippingAddress.pincode.message}
+            </p>
           ) : null}
         </div>
 
@@ -131,9 +166,16 @@ export default function CheckoutForm({ defaultName }: { defaultName: string }) {
           <label htmlFor="phone" className="text-sm font-medium text-neutral-900">
             Phone
           </label>
-          <input id="phone" {...register("shippingAddress.phone")} className={fieldClass} />
+          <input
+            id="phone"
+            aria-describedby={errors.shippingAddress?.phone ? "phone-error" : undefined}
+            {...register("shippingAddress.phone")}
+            className={fieldClass}
+          />
           {errors.shippingAddress?.phone ? (
-            <p className="text-sm text-red-600">{errors.shippingAddress.phone.message}</p>
+            <p id="phone-error" role="alert" className="text-sm text-red-600">
+              {errors.shippingAddress.phone.message}
+            </p>
           ) : null}
         </div>
 
@@ -143,7 +185,11 @@ export default function CheckoutForm({ defaultName }: { defaultName: string }) {
           </p>
         </div>
 
-        {message ? <p className="text-sm text-red-600 sm:col-span-2">{message}</p> : null}
+        {message ? (
+          <p role="alert" className="text-sm text-red-600 sm:col-span-2">
+            {message}
+          </p>
+        ) : null}
 
         <div className="sm:col-span-2">
           <button

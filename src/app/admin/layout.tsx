@@ -42,21 +42,35 @@ export default async function AdminLayout({ children }: { children: ReactNode })
   }
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[200px_1fr]">
-      <aside className="lg:sticky lg:top-24 lg:h-fit">
-        <nav className="flex flex-wrap gap-1 lg:flex-col">
-          <NavLink href="/admin" block>
-            Dashboard
-          </NavLink>
-          <NavLink href="/admin/orders" block>
-            Orders
-          </NavLink>
-          <NavLink href="/admin/products" block>
-            Products
-          </NavLink>
-        </nav>
-      </aside>
-      <div>{children}</div>
+    <div className="space-y-6">
+      <header className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-neutral-900 px-5 py-3.5 text-white">
+        <div className="flex items-center gap-3">
+          <span className="rounded bg-white/15 px-2 py-0.5 text-xs font-semibold uppercase tracking-wider">
+            Admin Console
+          </span>
+          <span className="text-sm text-neutral-300">Store &amp; Order Management</span>
+        </div>
+        <Link href="/" className="text-xs font-medium text-neutral-300 transition-colors hover:text-white">
+          View storefront ↗
+        </Link>
+      </header>
+
+      <div className="grid gap-8 lg:grid-cols-[200px_1fr]">
+        <aside className="lg:sticky lg:top-24 lg:h-fit">
+          <nav className="flex flex-wrap gap-1 lg:flex-col">
+            <NavLink href="/admin" block>
+              Dashboard
+            </NavLink>
+            <NavLink href="/admin/orders" block>
+              Orders
+            </NavLink>
+            <NavLink href="/admin/products" block>
+              Products
+            </NavLink>
+          </nav>
+        </aside>
+        <div>{children}</div>
+      </div>
     </div>
   );
 }
